@@ -121,6 +121,10 @@ def _sanitize_payload(raw_obj, check_only, returncode):
             k: gr[k] for k in ("result", "report", "credits_gained", "energy", "streak_days", "remaining_credits", "idle", "needs_attention")
             if k in gr
         }
+    elif isinstance(raw_obj.get("growth"), str):
+        # signin_growth.py 的 auto 把成长中心（含小熊旅行）结论写成字符串；
+        # 只透传业务结论，便于在摘要里确认旅行/收礼/派出状态。
+        safe["growth_report"] = raw_obj["growth"][:800]
     if isinstance(raw_obj.get("pending_activities"), list):
         safe["pending_activities"] = [
             {k: item[k] for k in ("title", "reward_credit") if isinstance(item, dict) and k in item}
@@ -148,6 +152,8 @@ def _write_summary(summary_path, safe_res, check_only):
         lines.append(f"- **连续签到天数**：`{safe_res['streak_days']}` 天")
     if safe_res.get("energy") is not None:
         lines.append(f"- **成长能量**：`{safe_res['energy']}`")
+    if safe_res.get("growth_report"):
+        lines.append(f"- **成长中心/小熊旅行**：{safe_res['growth_report']}")
     if safe_res.get("needs_attention"):
         lines.append("- **⚠️ 提醒**：需要人工关注（可能是凭据即将失效或接口变更）")
     lines.append("")
