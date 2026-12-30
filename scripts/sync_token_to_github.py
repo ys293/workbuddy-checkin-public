@@ -91,10 +91,11 @@ def find_auth_file():
     else:
         cands.append(os.path.join(home, ".config", "CodeBuddyExtension", "Data", "Public", "auth", "workbuddy-desktop.info"))
     cands.append(os.path.join(home, ".workbuddy", "auth", "workbuddy-desktop.info"))
-    for p in cands:
-        if p and os.path.isfile(p):
-            return p
-    return None
+    existing = [p for p in cands if p and os.path.isfile(p)]
+    if not existing:
+        return None
+    # 多份登录态并存时取最近更新的一份，避免旧客户端残留文件里的已吊销令牌
+    return max(existing, key=lambda p: os.path.getmtime(p))
 
 
 def _decryptor(session=None):
